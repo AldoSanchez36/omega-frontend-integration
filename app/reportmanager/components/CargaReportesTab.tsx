@@ -153,16 +153,20 @@ function detectUnidad(param: string): string {
   return "ppm";
 }
 
-function cleanNumero(val: unknown): number {
-  if (val === null || val === undefined) return 0;
-  let s = String(val)
+/** Parsea número del CSV. Vacío → null (no inventar 0). El "0" literal del CSV sí se conserva. */
+function cleanNumero(val: unknown): number | null {
+  if (val === null || val === undefined) return null;
+  const original = String(val).trim();
+  if (!original) return null;
+
+  let s = original
     .replace(/\s/g, "")
     .replace(/[\uFEFF\u200B-\u200D\u2060]/g, "")
     .replace(",", "");
   s = s.replace(/^[^\d.-]*|[^\d.eE-]*$/g, "").trim();
-  if (!s) return 0;
+  if (!s) return null;
   const n = parseFloat(s);
-  return Number.isFinite(n) ? n : 0;
+  return Number.isFinite(n) ? n : null;
 }
 
 // Si la fila tiene más campos que la cabecera (p. ej. "1,060.80" partido en dos), fusionar pares numéricos
@@ -293,9 +297,12 @@ export default function CargaReportesTab({
 
           const parameters: Record<string, Record<string, { valor: number; unidad: string; calculado: boolean; valorOriginal: number }>> = {};
           systemCols.forEach(({ systemName, paramName, colIndex }) => {
-            if (!parameters[systemName]) parameters[systemName] = {};
             const raw = fields[colIndex];
             const valor = cleanNumero(raw);
+            // Celda vacía: no agregar el parámetro (ni como 0)
+            if (valor === null) return;
+
+            if (!parameters[systemName]) parameters[systemName] = {};
             const unidad = detectUnidad(paramName);
             parameters[systemName][paramName] = {
               valor,
@@ -305,11 +312,15 @@ export default function CargaReportesTab({
             };
           });
 
+          // Sistemas sin ningún valor medido ese día: no se incluyen en el reporte
+          const systemsWithData = Object.keys(parameters);
+          if (systemsWithData.length === 0) continue;
+
           const empresaId = selectedEmpresa.id;
           const plantPayload = {
             id: selectedPlant.id,
             nombre: selectedPlant.nombre,
-            systemName: Object.keys(parameters).length > 1 ? "Todos los sistemas" : Object.keys(parameters)[0] || "",
+            systemName: systemsWithData.length > 1 ? "Todos los sistemas" : systemsWithData[0] || "",
             mensaje_cliente: selectedPlant.mensaje_cliente ?? null,
             dirigido_a: selectedPlant.dirigido_a ?? null,
           };
