@@ -22,12 +22,19 @@ import {
   buildToleranceDataFromRaw,
   formatToleranceRangeDisplay,
   getCellColorFromTolerance,
+  getChartLimitLines,
+  getChartToleranceBand,
   getVariablesProcesoIdFromParam,
   isNestedToleranciaStore,
   resolveReportTolerance,
   type ToleranceData,
 } from "@/lib/tolerance-colors"
 import { normalizeReportStatus } from "@/lib/report-status"
+import {
+  PDF_CHART_CARD_HEIGHT,
+  PDF_CHART_CARD_WIDTH,
+  renderParameterChartCardDataUrl,
+} from "@/lib/pdf-parameter-chart"
 
 
 /**
@@ -1754,76 +1761,178 @@ export default function Reporte() {
       });
       const pdfChartStartDate = pdfChartRange.startDate;
       const pdfChartEndDate = pdfChartRange.endDate;
-      
-      // Agregar título de sección de gráficos
-      const hasCharts = variablesDisponibles.length > 0;
+      const reportDateYmdForPdf =
+        normalizeToYmd(reportSelection?.fecha ?? "") ||
+        normalizeToYmd(reportSelection?.generatedDate ?? "") ||
+        normalizeToYmd(pdfChartEndDate) ||
+        null;
+
+      // Construir tarjetas de gráficos por sistema (estilo ParameterChartCard) en cuadrícula de 2 columnas
+      const systemsForPdfCharts =
+        orderedSystemNames.length > 0
+          ? orderedSystemNames
+          : Object.keys(reportSelection?.parameters || {});
+
+      const pdfChartsBySystem: Array<{
+        systemName: string;
+        cards: Array<{ paramName: string; dataUrl: string }>;
+      }> = [];
+
+      for (const systemName of systemsForPdfCharts) {
+        const systemParamsObj = reportSelection?.parameters?.[systemName] || {};
+        const systemKeyNorm = systemName.trim().toLowerCase();
+        const cardsForSystem: Array<{ paramName: string; dataUrl: string }> = [];
+
+        for (const variable of variablesDisponibles) {
+          const nombreNormalizado = variable.nombre.trim();
+          const paramData =
+            systemParamsObj[variable.nombre] ??
+            systemParamsObj[nombreNormalizado] ??
+            Object.entries(systemParamsObj).find(
+              ([k]) => k.trim().toLowerCase() === nombreNormalizado.toLowerCase()
+            )?.[1];
+
+          // Buscar histórico de esta variable
+          let medicionesHistorico: MedicionParaGrafico[] = [];
+          if (chartDataFromReportes && typeof chartDataFromReportes === "object") {
+            medicionesHistorico = chartDataFromReportes[nombreNormalizado] ?? [];
+            if (medicionesHistorico.length === 0) {
+              const matchedKey = Object.keys(chartDataFromReportes).find(
+                (k) => k.trim().toLowerCase() === nombreNormalizado.toLowerCase()
+              );
+              if (matchedKey) {
+                medicionesHistorico = chartDataFromReportes[matchedKey] ?? [];
+              }
+            }
+          }
+
+          // Filtrar histórico para este sistema específico
+          const medicionesSistemaHist = medicionesHistorico.filter(
+            (m) => (m.sistema || "").trim().toLowerCase() === systemKeyNorm
+          );
+
+          // Incluir medición del reporte actual si tiene valor numérico
+          const medicionesSistemaPreview: MedicionParaGrafico[] = [];
+          const valorActual = paramData?.valor;
+          if (
+            reportDateYmdForPdf &&
+            valorActual != null &&
+            typeof valorActual === "number" &&
+            !Number.isNaN(valorActual)
+          ) {
+            medicionesSistemaPreview.push({
+              fecha: reportDateYmdForPdf,
+              sistema: systemName.trim(),
+              valor: valorActual,
+            });
+          }
+
+          let mergedSistema = mergeMedicionesHistoricoYPreview(
+            medicionesSistemaHist,
+            medicionesSistemaPreview
+          );
+          mergedSistema = takeLastNUniqueDates(
+            mergedSistema,
+            reportDateYmdForPdf,
+            REPORT_CHART_MAX_POINTS
+          );
+
+          // Deduplicar por fecha (último valor del día) y ordenar ascendente
+          const byDateMap = new Map<string, number>();
+          mergedSistema.forEach((m) => {
+            const ymd = normalizeToYmd(m.fecha);
+            if (!ymd || typeof m.valor !== "number" || Number.isNaN(m.valor)) return;
+            byDateMap.set(ymd, m.valor);
+          });
+
+          const chartPoints = Array.from(byDateMap.entries())
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([fecha, value]) => ({ fecha, value }));
+
+          if (chartPoints.length === 0) continue;
+
+          const tolerance = resolveReportTolerance(
+            reportSelection?.variablesTolerancia,
+            systemName,
+            {
+              variable_proceso_id: getVariablesProcesoIdFromParam(paramData),
+              variableName: variable.nombre,
+            }
+          );
+          const limitLines = getChartLimitLines(tolerance);
+          const toleranceBand = getChartToleranceBand(tolerance);
+
+          const dataUrl = renderParameterChartCardDataUrl({
+            paramName: variable.nombre,
+            unidad: paramData?.unidad || variable.unidad || "",
+            data: chartPoints,
+            limitLines,
+            toleranceBand,
+            scale: 2,
+          });
+
+          if (dataUrl) {
+            cardsForSystem.push({ paramName: variable.nombre, dataUrl });
+          }
+        }
+
+        if (cardsForSystem.length > 0) {
+          pdfChartsBySystem.push({ systemName, cards: cardsForSystem });
+        }
+      }
+
+      // Renderizar sección de gráficos en cuadrícula de 2 columnas por página
+      const hasCharts = pdfChartsBySystem.length > 0;
       if (hasCharts) {
-        currentY = checkSpaceAndAddPage(15, currentY);
+        const gapXMM = 5;
+        const gapYMM = 5;
+        const colWidthMM = (contentWidthMM - gapXMM) / 2;
+        const cardHeightMM =
+          colWidthMM * (PDF_CHART_CARD_HEIGHT / PDF_CHART_CARD_WIDTH);
+
+        currentY = checkSpaceAndAddPage(18 + cardHeightMM, currentY);
         pdf.setFontSize(14);
-        pdf.text("Gráficos de Series Temporales", marginLeft, currentY);
-        currentY += 8;
-        
-        // Agregar período
+        pdf.setTextColor(15, 23, 42);
+        pdf.text("Gráficos de Tendencias", marginLeft, currentY);
+        currentY += 6;
+
         pdf.setFontSize(10);
+        pdf.setTextColor(100, 116, 139);
         const periodText = `Últimos ${REPORT_CHART_MAX_POINTS} datos hasta ${formatCalendarDate(pdfChartEndDate, { day: "2-digit", month: "short", year: "numeric" })}`;
         pdf.text(periodText, marginLeft, currentY);
-        currentY += spacingMM;
-      }
-      
-      // Exportar gráficos directamente desde los componentes usando refs
-      if (hasCharts && variablesDisponibles.length > 0) {
-        // Esperar un momento para que los gráficos se rendericen completamente
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        for (let i = 0; i < variablesDisponibles.length; i++) {
-          const variable = variablesDisponibles[i];
-          const variableName = variable.nombre;
-          // En PDF: para Resistividad no mostrar unidad (evitar problemas de caracteres especiales)
-          const isResistividad = variableName.trim().toLowerCase() === 'resistividad';
-          const chartTitle = isResistividad ? variableName : (variable.unidad ? `${variableName} (${variable.unidad})` : variableName);
+        pdf.setTextColor(0, 0, 0);
+        currentY += 7;
 
-          // Exportar gráfico desde el componente usando ref
-          const chartData = await exportChartFromComponent(variableName);
-          
-          if (chartData) {
-            const chartImg = new window.Image();
-            chartImg.src = chartData;
-            
-            await new Promise((resolve) => {
-              chartImg.onload = () => {
-                const chartHeightMM = (chartImg.height / chartImg.width) * contentWidthMM;
-                
-                // Agregar título del gráfico
-                currentY = checkSpaceAndAddPage(10 + chartHeightMM + spacingMM, currentY);
-                pdf.setFontSize(12);
-                pdf.text(chartTitle, marginLeft, currentY);
-                currentY += 8;
-                
-                // Agregar el gráfico con contorno sólido
-                currentY = checkSpaceAndAddPage(chartHeightMM + spacingMM, currentY);
-                pdf.addImage(chartData, "JPEG", marginLeft, currentY, contentWidthMM, chartHeightMM);
-                pdf.setDrawColor(31, 41, 55); // gray-800
-                pdf.setLineWidth(0.4);
-                pdf.rect(marginLeft, currentY, contentWidthMM, chartHeightMM);
-                currentY += chartHeightMM + spacingMM;
-                
-                // Buscar y agregar comentarios del gráfico si existen
-                const comment = parameterComments[variableName];
-                if (comment && comment.trim()) {
-                  currentY = checkSpaceAndAddPage(15, currentY);
-                  pdf.setFontSize(10);
-                  pdf.text("Comentarios:", marginLeft, currentY);
-                  currentY += 5;
-                  const commentLines = pdf.splitTextToSize(comment, contentWidthMM);
-                  pdf.text(commentLines, marginLeft, currentY);
-                  currentY += commentLines.length * 4 + spacingMM;
-                }
-                
-                resolve(null);
-              };
-              chartImg.onerror = () => resolve(null);
-            });
-      }
+        for (const group of pdfChartsBySystem) {
+          // Asegurar que el título del sistema quede junto con su primera fila de gráficos
+          currentY = checkSpaceAndAddPage(9 + cardHeightMM + gapYMM, currentY);
+          pdf.setFontSize(11);
+          pdf.setTextColor(30, 64, 175);
+          pdf.text(`Tendencias — ${group.systemName}`, marginLeft, currentY);
+          pdf.setTextColor(0, 0, 0);
+          currentY += 5;
+
+          for (let idx = 0; idx < group.cards.length; idx++) {
+            const col = idx % 2;
+            if (col === 0) {
+              currentY = checkSpaceAndAddPage(cardHeightMM + gapYMM, currentY);
+            }
+            const x = marginLeft + col * (colWidthMM + gapXMM);
+            pdf.addImage(
+              group.cards[idx].dataUrl,
+              "PNG",
+              x,
+              currentY,
+              colWidthMM,
+              cardHeightMM
+            );
+
+            if (col === 1 || idx === group.cards.length - 1) {
+              currentY += cardHeightMM + gapYMM;
+            }
+          }
+
+          currentY += 3;
         }
       }
 
@@ -2346,7 +2455,7 @@ export default function Reporte() {
             firmaDisplayWMM,
             firmaDisplayHMM
           );
-          currentY += firmaDisplayHMM + 6;
+          currentY += Math.max(firmaDisplayHMM - 7, 2);
           pdf.setDrawColor(0, 0, 0);
           pdf.setLineWidth(0.25);
           pdf.line(centerX - 40, currentY, centerX + 40, currentY);
@@ -3208,127 +3317,6 @@ export default function Reporte() {
                       />
                     </div>
                   )}
-                </div>
-              )}
-
-              {/* Gráficos PDF (ocultos): mismos datos; captura via refs para jsPDF */}
-              {variablesDisponibles.length > 0 && (
-                <div
-                  aria-hidden="true"
-                  style={{
-                    position: "fixed",
-                    left: "-10000px",
-                    top: 0,
-                    width: "800px",
-                    pointerEvents: "none",
-                    opacity: 0,
-                  }}
-                >
-                  <div className="space-y-6">
-                    {variablesDisponibles.map((variable) => {
-                      if (!chartRefs.current.has(variable.nombre)) {
-                        chartRefs.current.set(variable.nombre, null as any)
-                      }
-
-                      const primarySystemName = variable.sistemas && variable.sistemas.length > 0
-                        ? variable.sistemas[0]
-                        : undefined
-
-                      const nombreNormalizado = variable.nombre.trim()
-                      let medicionesHistorico: MedicionParaGrafico[] = []
-
-                      if (chartDataFromReportes && typeof chartDataFromReportes === "object") {
-                        medicionesHistorico = chartDataFromReportes[nombreNormalizado] ?? []
-                        if (medicionesHistorico.length === 0) {
-                          const posiblesClaves = Object.keys(chartDataFromReportes).filter(
-                            (k) => k.trim().toLowerCase() === nombreNormalizado.toLowerCase()
-                          )
-                          if (posiblesClaves.length > 0) {
-                            medicionesHistorico = chartDataFromReportes[posiblesClaves[0]] ?? []
-                          }
-                        }
-                      }
-
-                      let medicionesPreview: MedicionParaGrafico[] = []
-                      if (reportSelection?.parameters && reportSelection?.fecha) {
-                        const fechaReporte = reportSelection.fecha.includes("T")
-                          ? reportSelection.fecha.split("T")[0]
-                          : reportSelection.fecha
-                        const sistemasParaPreview =
-                          orderedSystemNames.length > 0
-                            ? orderedSystemNames
-                            : Object.keys(reportSelection.parameters)
-                        sistemasParaPreview.forEach((systemName: string) => {
-                          const systemData = reportSelection.parameters[systemName]
-                          const paramData =
-                            systemData?.[variable.nombre] ??
-                            systemData?.[nombreNormalizado]
-                          const valor = paramData?.valor
-                          if (
-                            valor != null &&
-                            typeof valor === "number" &&
-                            !Number.isNaN(valor)
-                          ) {
-                            medicionesPreview.push({
-                              fecha: fechaReporte,
-                              sistema: systemName.trim(),
-                              valor,
-                            })
-                          }
-                        })
-                      }
-
-                      let medicionesData = mergeMedicionesHistoricoYPreview(
-                        medicionesHistorico,
-                        medicionesPreview
-                      )
-
-                      if (!Array.isArray(medicionesData)) {
-                        medicionesData = []
-                      }
-
-                      const reportDateYmd =
-                        normalizeToYmd(reportSelection?.fecha ?? "") ||
-                        normalizeToYmd(reportSelection?.generatedDate ?? "") ||
-                        (chartEndDate ? normalizeToYmd(chartEndDate) : null)
-
-                      medicionesData = takeLastNUniqueDates(
-                        medicionesData,
-                        reportDateYmd,
-                        REPORT_CHART_MAX_POINTS
-                      )
-
-                      const seriesDates = medicionesData
-                        .map((row) => normalizeToYmd(row.fecha))
-                        .filter((ymd): ymd is string => Boolean(ymd))
-                        .sort()
-                      const seriesStartDate = seriesDates[0] || reportDateYmd || chartStartDate
-                      const seriesEndDate = reportDateYmd || seriesDates[seriesDates.length - 1] || chartEndDate
-
-                      return (
-                        <div key={variable.id}>
-                          {chartStartDate && chartEndDate && (
-                            <SensorTimeSeriesChart
-                              ref={(ref) => {
-                                if (ref) {
-                                  chartRefs.current.set(variable.nombre, ref)
-                                }
-                              }}
-                              variable={variable.nombre}
-                              startDate={seriesStartDate}
-                              endDate={seriesEndDate}
-                              apiBase={API_BASE_URL}
-                              unidades={variable.unidad}
-                              clientName={reportSelection?.plant?.nombre}
-                              processName={primarySystemName}
-                              userId={reportSelection?.user?.id}
-                              medicionesFromReportes={medicionesData}
-                            />
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
                 </div>
               )}
 
