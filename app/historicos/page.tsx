@@ -18,6 +18,7 @@ import {
   getChartToleranceBand,
 } from "@/lib/tolerance-colors"
 import { parseReportDatosJsonb } from "@/lib/report-usuario-display"
+import { isReportVisibleToClient, resolveReportPublicationStatus } from "@/lib/report-status"
 import { authService } from "@/services/authService"
 import { useEmpresasAccess } from "@/hooks/useEmpresasAccess"
 import TabbedSelectorHistoricos from "./components/TabbedSelectorHistoricos"
@@ -361,10 +362,22 @@ export default function HistoricosPage() {
       const end = new Date(endDate)
       end.setHours(23, 59, 59, 999)
 
-      // Filtrar reportes por planta del sistema y rango de fechas
+      // Filtrar reportes por planta del sistema, estatus (clientes solo estatus === 2) y rango de fechas
       const reportesFiltrados = reportes.filter((report: any) => {
         const plantaId = report.planta_id || report.datos?.plant?.id
         if (plantaId !== systemData.planta_id) return false
+
+        if (userRole === "client") {
+          const status = resolveReportPublicationStatus({
+            id: report.id,
+            planta_id: plantaId,
+            fecha: report.datos?.fecha || report.fecha,
+            estatus: report.estatus ?? report.status,
+            status: report.status,
+            datos: report.datos,
+          })
+          if (!isReportVisibleToClient(status)) return false
+        }
 
         const fechaReporte = report.datos?.fecha || report.fecha || report.created_at
         if (!fechaReporte) return false

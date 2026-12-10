@@ -23,7 +23,11 @@ import axios from "axios"
 import StatsCards from "./StatsCards";
 import ChartsDashboard from "@/components/chartsDashboard";
 import RecentReportsTable from "@/components/RecentReportsTable";
-import type { ReportStatusCode } from "@/lib/report-status";
+import {
+  isReportVisibleToClient,
+  resolveReportPublicationStatus,
+  type ReportStatusCode,
+} from "@/lib/report-status";
 
 // Add type declaration for window.bootstrap
 declare global {
@@ -649,6 +653,23 @@ export default function Dashboard() {
           )
         } else if ((userRole === "client" || userRole === "user" || userRole === "analista" || userRole === "guest") && plantasAccesiblesIds.length === 0) {
           formattedChartsFiltered = []
+        }
+
+        // Clientes solo pueden visualizar reportes y gráficos de reportes con estatus === 2 (Completado)
+        if (userRole === "client") {
+          const isClientVisible = (report: any) =>
+            isReportVisibleToClient(
+              resolveReportPublicationStatus({
+                id: report.id,
+                planta_id: report.planta_id,
+                fecha: report.fecha || report.datos?.fecha,
+                estatus: report.estatus ?? report.status,
+                status: report.status,
+                datos: report.datos,
+              })
+            )
+          formattedReports = formattedReports.filter(isClientVisible)
+          formattedChartsFiltered = formattedChartsFiltered.filter(isClientVisible)
         }
         
         // Ordenar por fecha del reporte (columna fecha de la tabla reportes), no por fecha de subida

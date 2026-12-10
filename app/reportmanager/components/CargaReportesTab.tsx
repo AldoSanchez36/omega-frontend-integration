@@ -344,6 +344,8 @@ export default function CargaReportesTab({
             planta_id: selectedPlant.id,
             usuario_id: currentUser.id,
             empresa_id: empresaId,
+            // Completado (2): visible para clientes en históricos/listados
+            estatus: 2,
           });
         }
         setFileName(file.name);
