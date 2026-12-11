@@ -80,6 +80,238 @@ input[type="number"]::-webkit-inner-spin-button {
   margin: 0;
 }
 
+/* =========================================================
+   Tema Oscuro Global (html.dark) — aplica a todas las páginas
+   ========================================================= */
+html.dark,
+html.dark body {
+  background-color: #0b1120 !important;
+  color: #e2e8f0 !important;
+  color-scheme: dark;
+}
+
+html.dark .bg-light,
+html.dark .bg-slate-50,
+html.dark .bg-gray-50,
+html.dark .dashboard-container {
+  background-color: #0b1120 !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark .bg-white,
+html.dark .card,
+html.dark .action-card,
+html.dark .modal-content,
+html.dark .list-group-item:not(.active) {
+  background-color: #111827 !important;
+  color: #e2e8f0 !important;
+  border-color: #1f2937 !important;
+}
+
+html.dark .card-header,
+html.dark .bg-gradient-primary,
+html.dark .bg-slate-100,
+html.dark .bg-gray-100 {
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+html.dark .bg-gradient-primary .card-title,
+html.dark .action-title,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700,
+html.dark .text-gray-900,
+html.dark .text-gray-800,
+html.dark .text-dark {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-slate-400,
+html.dark .text-gray-600,
+html.dark .text-gray-500,
+html.dark .text-muted,
+html.dark .action-description {
+  color: #94a3b8 !important;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-100,
+html.dark .border-gray-200,
+html.dark .border-gray-300 {
+  border-color: #293548 !important;
+}
+
+html.dark .table {
+  color: #e2e8f0 !important;
+  --bs-table-bg: transparent;
+  --bs-table-color: #e2e8f0;
+  --bs-table-border-color: #1f2937;
+  --bs-table-hover-bg: rgba(51, 65, 85, 0.45);
+  --bs-table-hover-color: #f8fafc;
+}
+
+html.dark .table thead th,
+html.dark thead {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+html.dark .table td,
+html.dark .table th {
+  border-color: #1f2937 !important;
+}
+
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea,
+html.dark .form-control,
+html.dark .form-select {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-gray-50:hover,
+html.dark .hover\:bg-gray-100:hover,
+html.dark .hover\:bg-blue-50:hover,
+html.dark .list-group-item-action:not(.active):hover,
+html.dark tbody tr:hover,
+html.dark .table-hover > tbody > tr:hover > * {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+}
+
+html.dark .action-card:hover {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Alertas (ej. "No hay datos disponibles" en ChartsDashboard) */
+html.dark .alert-warning {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  color: #fde68a !important;
+}
+html.dark .alert-info {
+  background-color: rgba(59, 130, 246, 0.14) !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
+  color: #bfdbfe !important;
+}
+
+/* Cajas y celdas con fondos pastel (Alto/Prom/Bajo, Leyenda de colores Fuera/Límite/Bien):
+   mantener texto oscuro de alto contraste sobre fondos claros */
+html.dark [style*="background-color: #d4edda"],
+html.dark [style*="background-color: #cce5ff"],
+html.dark [style*="background-color: #f8d7da"],
+html.dark [style*="background-color: rgb(212, 237, 218)"],
+html.dark [style*="background-color: rgb(204, 229, 255)"],
+html.dark [style*="background-color: rgb(248, 215, 218)"],
+html.dark .bg-emerald-50,
+html.dark .bg-sky-50,
+html.dark .bg-rose-50,
+html.dark .bg-green-100,
+html.dark .bg-green-200,
+html.dark .bg-yellow-100,
+html.dark .bg-yellow-200,
+html.dark .bg-red-100,
+html.dark .bg-red-200,
+html.dark td[style*="background"] {
+  color: #0f172a !important;
+}
+
+html.dark [style*="background-color: #d4edda"] .text-dark,
+html.dark [style*="background-color: #cce5ff"] .text-dark,
+html.dark [style*="background-color: #f8d7da"] .text-dark,
+html.dark [style*="background-color: rgb(212, 237, 218)"] .text-dark,
+html.dark [style*="background-color: rgb(204, 229, 255)"] .text-dark,
+html.dark [style*="background-color: rgb(248, 215, 218)"] .text-dark,
+html.dark td[style*="background"] .text-dark {
+  color: #0f172a !important;
+}
+
+html.dark [style*="background-color: #d4edda"] .text-muted,
+html.dark [style*="background-color: #cce5ff"] .text-muted,
+html.dark [style*="background-color: #f8d7da"] .text-muted,
+html.dark [style*="background-color: rgb(212, 237, 218)"] .text-muted,
+html.dark [style*="background-color: rgb(204, 229, 255)"] .text-muted,
+html.dark [style*="background-color: rgb(248, 215, 218)"] .text-muted {
+  color: #334155 !important;
+}
+
+/* Gráficos SVG (ParameterChartCard / ChartsDashboard) en modo oscuro */
+html.dark svg rect[fill="white"] {
+  fill: #0f172a !important;
+  fill-opacity: 0.85 !important;
+}
+
+html.dark svg text[fill="#6b7280"],
+html.dark svg text[fill="#374151"] {
+  fill: #cbd5e1 !important;
+}
+
+html.dark svg line[stroke="#e5e7eb"],
+html.dark svg line[stroke="#f0f0f0"] {
+  stroke: #334155 !important;
+}
+
+html.dark svg rect[stroke="#d1d5db"] {
+  stroke: #334155 !important;
+}
+
+/* Dropdowns de react-select (Empresa / Planta / Procesos) */
+html.dark [class*="-control"] {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark [class*="-singleValue"],
+html.dark [class*="-input-container"],
+html.dark [class*="-input-container"] input {
+  color: #f1f5f9 !important;
+}
+
+html.dark [class*="-placeholder"] {
+  color: #94a3b8 !important;
+}
+
+html.dark [class*="-menu"] {
+  background-color: #0f172a !important;
+  border: 1px solid #334155 !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.dark [class*="-option"] {
+  background-color: #0f172a !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark [class*="-option"]:hover,
+html.dark [class*="-option"][aria-selected="true"] {
+  background-color: #1e3a8a !important;
+  color: #ffffff !important;
+}
+
+/* Tabs Radix/Shadcn (Empresa / Planta / Procesos) */
+html.dark [role="tab"][data-state="active"] {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+
+html.dark [role="tab"][data-state="inactive"] {
+  color: #94a3b8 !important;
+}
+
 input[type="number"] {
   -moz-appearance: textfield;
 }

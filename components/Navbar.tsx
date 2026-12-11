@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef } from "react"
 import Link from "next/link"
 import Image from "next/image"
+import { Moon, Sun } from "lucide-react"
+import { useTheme } from "next-themes"
 import { useUser } from "@/context/UserContext"
 import { useLanguage } from "@/context/LanguageContext"
 import SelectLanguage from "@/components/SelectLanguage";
@@ -41,10 +43,18 @@ const PUBLIC_LINKS = [
 
 export const Navbar: React.FC<NavbarProps> = ({ role }) => {
   const { isAuthenticated, user } = useUser();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [currentDate, setCurrentDate] = useState<string>("");
   const [isScrolled, setIsScrolled] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isDark = mounted && theme === "dark";
 
   // Manejar scroll para navbar fijo y agregar padding al body
   useEffect(() => {
@@ -153,6 +163,22 @@ export const Navbar: React.FC<NavbarProps> = ({ role }) => {
         </Link>
 
         <div className="flex items-center gap-2.5">
+          {/* Toggle Dark / Light */}
+          <button
+            type="button"
+            onClick={() => setTheme(isDark ? "light" : "dark")}
+            title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 px-2.5 py-1 text-xs font-medium text-blue-50 transition-colors"
+          >
+            {isDark ? (
+              <Sun className="w-3.5 h-3.5 text-amber-300" />
+            ) : (
+              <Moon className="w-3.5 h-3.5 text-blue-100" />
+            )}
+            <span className="hidden sm:inline">{isDark ? "Claro" : "Oscuro"}</span>
+          </button>
+
           {currentDate && (
             <div className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium text-blue-50">
               <span
