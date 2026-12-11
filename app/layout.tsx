@@ -5,6 +5,7 @@ import "./globals.css"
 import { UserProvider } from "@/context/UserContext"
 import AuthDebug from "@/components/AuthDebug"
 import { LanguageProvider } from "@/context/LanguageContext";
+import { ThemeProvider } from "@/components/theme-provider";
 
 import BootstrapScript from "@/components/BootstrapScript"
 import { Inter } from "next/font/google"
@@ -32,13 +33,20 @@ export default function RootLayout({
         />
       </head>
       <body className={inter.className} suppressHydrationWarning>
-        <LanguageProvider>
-          <UserProvider>
-            {children}
-            {/* <AuthDebug /> */}
-            <BootstrapScript />
-          </UserProvider>
-        </LanguageProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem={false}
+          storageKey="organomex-theme"
+        >
+          <LanguageProvider>
+            <UserProvider>
+              {children}
+              {/* <AuthDebug /> */}
+              <BootstrapScript />
+            </UserProvider>
+          </LanguageProvider>
+        </ThemeProvider>
       </body>
     </html>
   )

@@ -11,7 +11,7 @@ export interface BuildReportesQueryOptions {
 }
 
 const DEFAULT_LIMIT_ADMIN = 600;
-const DEFAULT_LIMIT_CLIENT = 200;
+const DEFAULT_LIMIT_CLIENT = 600;
 const DEFAULT_LIMIT_USER = 600;
 
 export function getDefaultReportLimit(userRole?: string): number {

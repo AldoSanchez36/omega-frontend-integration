@@ -23,7 +23,11 @@ import axios from "axios"
 import StatsCards from "./StatsCards";
 import ChartsDashboard from "@/components/chartsDashboard";
 import RecentReportsTable from "@/components/RecentReportsTable";
-import type { ReportStatusCode } from "@/lib/report-status";
+import {
+  isReportVisibleToClient,
+  resolveReportPublicationStatus,
+  type ReportStatusCode,
+} from "@/lib/report-status";
 
 // Add type declaration for window.bootstrap
 declare global {
@@ -650,6 +654,23 @@ export default function Dashboard() {
         } else if ((userRole === "client" || userRole === "user" || userRole === "analista" || userRole === "guest") && plantasAccesiblesIds.length === 0) {
           formattedChartsFiltered = []
         }
+
+        // Clientes solo pueden visualizar reportes y gráficos de reportes con estatus === 2 (Completado)
+        if (userRole === "client") {
+          const isClientVisible = (report: any) =>
+            isReportVisibleToClient(
+              resolveReportPublicationStatus({
+                id: report.id,
+                planta_id: report.planta_id,
+                fecha: report.fecha || report.datos?.fecha,
+                estatus: report.estatus ?? report.status,
+                status: report.status,
+                datos: report.datos,
+              })
+            )
+          formattedReports = formattedReports.filter(isClientVisible)
+          formattedChartsFiltered = formattedChartsFiltered.filter(isClientVisible)
+        }
         
         // Ordenar por fecha del reporte (columna fecha de la tabla reportes), no por fecha de subida
         const getReportDate = (r: any) => {
@@ -835,22 +856,47 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-vh-100 bg-light">
+    <div className="min-vh-100 bg-slate-50">
       {/* Use the Navbar component */}
       <Navbar role={userRole as "admin" | "user" | "client" | "guest" | "analista"} />
 
       {/* Main Content */}
-      <div className="container py-4">
-        {/* Status Banner */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
         {/* Welcome Section */}
-        <div className="alert alert-info" role="alert">
-          <h1 className="h3 mb-0">Bienvenido,  <strong>{user.username}</strong></h1>
-          <p className="text-muted">Panel de control</p>
+        <div className="mb-5 rounded-xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mb-0.5">
+              Bienvenido, <span className="text-blue-700">{user.username}</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mb-0">
+              Panel de control y monitoreo de plantas
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 capitalize">
+              {userRole === "client"
+                ? "Cliente"
+                : userRole === "admin"
+                ? "Administrador"
+                : userRole === "analista"
+                ? "Analista"
+                : "Usuario"}
+            </span>
+          </div>
         </div>
 
 
-        {/* Stats Cards */}
-        <StatsCards dashboardResumen={dashboardResumen} userRole={userRole as "admin" | "user" | "client" | "guest" | "analista"} totalHistoricos={totalHistoricos} />
+        {/* Stats Cards (Multi-data KPI overview) */}
+        <StatsCards
+          dashboardResumen={dashboardResumen}
+          userRole={userRole as "admin" | "user" | "client" | "guest" | "analista"}
+          totalHistoricos={totalHistoricos}
+          plants={plants}
+          reports={reports}
+          reportsForCharts={reportsForCharts}
+          historicalData={historicalData}
+          yearLabel={HISTORICAL_YEAR}
+        />
 
         {/* Quick Actions */}
         {userRole === "admin" && (
@@ -881,20 +927,6 @@ export default function Dashboard() {
           />
         )}
 
-        {/* Recent Reports */}
-        <div className="row mb-4">
-          
-          <RecentReportsTable
-            reports={reports.slice(0, 10)}
-            dataLoading={dataLoading}
-            getStatusColor={getStatusColor}
-            onTableClick={getClientReports}
-            onDebugLog={addDebugLog}
-            onViewReport={handleViewReport}
-            userRole={userRole as "admin" | "user" | "client" | "guest" | "analista"}
-          />
-        </div>
-
         {/* System Charts - Historical Data: últimos 10 datos por planta en gráficos y tabla */}
         {(userRole === "client" || userRole === "admin" || userRole === "user" || userRole === "analista") && (
           <div className="row mb-4">
@@ -911,6 +943,19 @@ export default function Dashboard() {
             />
           </div>
         )}
+
+        {/* Recent Reports */}
+        <div className="row mb-4">
+          <RecentReportsTable
+            reports={reports.slice(0, 10)}
+            dataLoading={dataLoading}
+            getStatusColor={getStatusColor}
+            onTableClick={getClientReports}
+            onDebugLog={addDebugLog}
+            onViewReport={handleViewReport}
+            userRole={userRole as "admin" | "user" | "client" | "guest" | "analista"}
+          />
+        </div>
 
         {/* Debug Info */}
        {/*  <div className="row">

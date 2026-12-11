@@ -1,27 +1,41 @@
-/* Estilos para las action cards de los botones de dashboard */
+/* Estilos modernos para las action cards de los botones de dashboard */
 
 .bg-gradient-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #ffffff !important;
+  color: #1e293b !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  padding: 0.85rem 1.25rem !important;
+}
+
+.bg-gradient-primary .card-title {
+  color: #1e293b !important;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.bg-gradient-primary .material-icons {
+  color: #2563eb;
+  font-size: 1.2rem;
 }
 
 .action-card {
-  background: white;
-  border: 1px solid #e9ecef;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
   cursor: pointer;
   overflow: hidden;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .action-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-  border-color: #667eea;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  border-color: #93c5fd;
 }
 
 .action-card-body {
-  padding: 1.5rem;
+  padding: 1.25rem 1rem;
   text-align: center;
   height: 100%;
   display: flex;
@@ -31,40 +45,40 @@
 }
 
 .action-icon {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
   color: white;
-  font-size: 1.5rem;
+  font-size: 1.35rem;
 }
 
 .action-title {
   font-weight: 600;
-  color: #2c3e50;
-  margin-bottom: 0.5rem;
-  font-size: 1rem;
+  color: #0f172a;
+  margin-bottom: 0.25rem;
+  font-size: 0.92rem;
 }
 
 .action-description {
-  color: #6c757d;
-  font-size: 0.875rem;
+  color: #64748b;
+  font-size: 0.78rem;
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .bg-primary {
-  background: linear-gradient(135deg, #007bff, #0056b3) !important;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
 }
 .bg-success {
-  background: linear-gradient(135deg, #28a745, #1e7e34) !important;
+  background: linear-gradient(135deg, #10b981, #059669) !important;
 }
 .bg-warning {
-  background: linear-gradient(135deg, #ffc107, #e0a800) !important;
+  background: linear-gradient(135deg, #f59e0b, #d97706) !important;
 }
 .bg-info {
-  background: linear-gradient(135deg, #17a2b8, #138496) !important;
-} 
+  background: linear-gradient(135deg, #0ea5e9, #0284c7) !important;
+}

@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef } from "react"
 import Link from "next/link"
 import Image from "next/image"
+import { Moon, Sun } from "lucide-react"
+import { useTheme } from "next-themes"
 import { useUser } from "@/context/UserContext"
 import { useLanguage } from "@/context/LanguageContext"
 import SelectLanguage from "@/components/SelectLanguage";
@@ -41,10 +43,18 @@ const PUBLIC_LINKS = [
 
 export const Navbar: React.FC<NavbarProps> = ({ role }) => {
   const { isAuthenticated, user } = useUser();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [currentDate, setCurrentDate] = useState<string>("");
   const [isScrolled, setIsScrolled] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isDark = mounted && theme === "dark";
 
   // Manejar scroll para navbar fijo y agregar padding al body
   useEffect(() => {
@@ -54,7 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({ role }) => {
     };
 
     // Agregar padding-top al body para compensar el navbar fijo
-    const navbarHeight = 56; // Altura típica del navbar
+    const navbarHeight = 60;
     document.body.style.paddingTop = `${navbarHeight}px`;
 
     window.addEventListener('scroll', handleScroll);
@@ -116,92 +126,149 @@ export const Navbar: React.FC<NavbarProps> = ({ role }) => {
   const visibleLinks = filteredLinks.filter(link => link.path !== currentPath);
 
   return (
-    <nav 
-      className="navbar navbar-expand-lg navbar-dark"
+    <nav
+      className="fixed top-0 left-0 right-0 z-[1030] border-b border-blue-900/40 transition-shadow duration-200"
       style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 1030,
-        background: 'linear-gradient(to right, #2563eb, #1d4ed8)',
-        boxShadow: isScrolled ? '0 2px 4px rgba(0,0,0,0.1)' : 'none',
-        transition: 'box-shadow 0.3s ease'
+        height: "60px",
+        background: "linear-gradient(90deg, #0f294a 0%, #1e3a8a 55%, #1d4ed8 100%)",
+        boxShadow: isScrolled
+          ? "0 4px 16px rgba(15, 23, 42, 0.22)"
+          : "0 1px 3px rgba(15, 23, 42, 0.12)",
       }}
     >
-      <div className="container d-flex justify-content-between align-items-center">
-        <Link className="navbar-brand fw-bold d-flex align-items-center" href="/dashboard" style={{ textDecoration: 'none', height: '56px' }}>
-          <Image
-            src="/logo_empresa.jpeg"
-            alt="STATU QUO Servicios Ambientales"
-            width={180}
-            height={56}
-            style={{ 
-              objectFit: 'contain',
-              height: '100%',
-              width: 'auto',
-              maxWidth: '200px',
-              marginRight: '12px'
-            }}
-            priority
-          />
-          <span className="text-white" style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>Organomex</span>
+      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+        <Link
+          className="flex items-center gap-2.5 no-underline shrink-0"
+          href="/dashboard"
+          style={{ textDecoration: "none", height: "42px" }}
+        >
+          <div className="bg-white rounded-md px-1.5 py-0.5 h-full flex items-center shadow-sm">
+            <Image
+              src="/logo_empresa.jpeg"
+              alt="STATU QUO Servicios Ambientales"
+              width={150}
+              height={36}
+              style={{
+                objectFit: "contain",
+                height: "100%",
+                width: "auto",
+                maxWidth: "150px",
+              }}
+              priority
+            />
+          </div>
+          <span className="text-white font-bold tracking-tight text-lg">
+            Organomex
+          </span>
         </Link>
-        <div className="d-flex align-items-center">
-          {currentDate && (
-            <div className="text-light me-3 d-none d-md-block">
-              <small className="text-light-50">
-                <span className="material-icons me-1" style={{ fontSize: '16px' }}>calendar_today</span>
-                {currentDate}
-              </small>
-            </div>
-          )}
-          <div className="position-relative" ref={dropdownRef}>
+
+        <div className="flex items-center gap-2.5">
+          {/* Toggle Dark / Light */}
           <button
-            className="btn btn-light"
             type="button"
-            onClick={() => setDropdownOpen(!dropdownOpen)}
-            aria-expanded={dropdownOpen}
-            style={{ minWidth: 120 }}
+            onClick={() => setTheme(isDark ? "light" : "dark")}
+            title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 px-2.5 py-1 text-xs font-medium text-blue-50 transition-colors"
           >
-            Opciones <span className="material-icons align-middle ms-1">expand_more</span>
+            {isDark ? (
+              <Sun className="w-3.5 h-3.5 text-amber-300" />
+            ) : (
+              <Moon className="w-3.5 h-3.5 text-blue-100" />
+            )}
+            <span className="hidden sm:inline">{isDark ? "Claro" : "Oscuro"}</span>
           </button>
-          {dropdownOpen && (
-            <div
-              className="dropdown-menu show position-absolute mt-2 end-0 shadow"
-              style={{ minWidth: 240, left: 'auto', right: 0 }}
-            >
-              {isAuthenticated && (
-                <div
-                  className="dropdown-item-text text-muted small mb-2"
-                  style={{ display: "flex", alignItems: "center", gap: 8 }}
-                >
-                  <div>
-                    Signed in as<br />
-                    <strong>{user?.email}</strong>
-                  </div>
-                  <hr/>
-                  <SelectLanguage variant="menu" />
-                </div>
-              )}
-              <div className="dropdown-divider"></div>
-              
-              {visibleLinks.map(link => (
-                <Link className="dropdown-item" href={link.path} key={link.path}>
-                  <span className="material-icons me-2 align-middle">{link.icon}</span>
-                  {link.label}
-                </Link>
-              ))}
-              <div className="dropdown-divider"></div>
-              {/* El link de logout siempre debe estar disponible si está autenticado */}
-              {isAuthenticated && currentPath !== "/logout" && (
-                <Link className="dropdown-item" href="/logout">
-                  <span className="material-icons me-2 align-middle">logout</span>
-                  Cerrar sesión
-                </Link>
-              )}
+
+          {currentDate && (
+            <div className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium text-blue-50">
+              <span
+                className="material-icons text-blue-200"
+                style={{ fontSize: "14px" }}
+              >
+                calendar_today
+              </span>
+              <span className="capitalize">{currentDate}</span>
             </div>
           )}
+
+          <div className="relative" ref={dropdownRef}>
+            <button
+              className="inline-flex items-center justify-between gap-1.5 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm backdrop-blur-sm transition-colors"
+              type="button"
+              onClick={() => setDropdownOpen(!dropdownOpen)}
+              aria-expanded={dropdownOpen}
+              style={{ minWidth: 118 }}
+            >
+              <span>Opciones</span>
+              <span
+                className="material-icons text-blue-100 transition-transform duration-150"
+                style={{
+                  fontSize: "18px",
+                  transform: dropdownOpen ? "rotate(180deg)" : "rotate(0deg)",
+                }}
+              >
+                expand_more
+              </span>
+            </button>
+
+            {dropdownOpen && (
+              <div
+                className="absolute right-0 mt-2 w-64 rounded-xl border border-slate-200/90 bg-white py-1.5 shadow-xl z-50"
+              >
+                {isAuthenticated && (
+                  <div className="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-slate-400">
+                        Sesión activa
+                      </div>
+                      <div className="text-xs font-semibold text-slate-800 truncate">
+                        {user?.email || user?.username}
+                      </div>
+                    </div>
+                    <SelectLanguage variant="menu" />
+                  </div>
+                )}
+
+                <div className="py-1">
+                  {visibleLinks.map((link) => (
+                    <Link
+                      key={link.path}
+                      href={link.path}
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-700 transition-colors no-underline"
+                      style={{ textDecoration: "none" }}
+                    >
+                      <span
+                        className="material-icons text-slate-400"
+                        style={{ fontSize: "18px" }}
+                      >
+                        {link.icon}
+                      </span>
+                      <span>{link.label}</span>
+                    </Link>
+                  ))}
+                </div>
+
+                {isAuthenticated && currentPath !== "/logout" && (
+                  <div className="border-t border-slate-100 pt-1">
+                    <Link
+                      href="/logout"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors no-underline"
+                      style={{ textDecoration: "none" }}
+                    >
+                      <span
+                        className="material-icons text-rose-500"
+                        style={{ fontSize: "18px" }}
+                      >
+                        logout
+                      </span>
+                      <span>Cerrar sesión</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

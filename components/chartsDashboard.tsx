@@ -194,26 +194,28 @@ const ChartsDashboard: React.FC<ChartsDashboardProps> = ({
                         <div className="list-group-item bg-light">
                           <h6 className="mb-0">Sistemas Disponibles</h6>
                         </div>
-                        {selectedPlant.systems.map((system) => (
-                          <button
-                            key={system.id}
-                            className={`list-group-item list-group-item-action ${
-                              activeSystem === system.id ? 'active' : ''
-                            }`}
-                            onClick={() => setActiveSystem(system.id)}
-                            disabled={loading}
-                          >
-                            <div className="d-flex justify-content-between align-items-center">
-                              <div>
-                                <h6 className="mb-1">{system.name}</h6>
-                                <small className="text-muted">{system.parameters.length} parámetros</small>
+                        <div style={{ maxHeight: "520px", overflowY: "auto" }}>
+                          {selectedPlant.systems.map((system) => (
+                            <button
+                              key={system.id}
+                              className={`list-group-item list-group-item-action ${
+                                activeSystem === system.id ? 'active' : ''
+                              }`}
+                              onClick={() => setActiveSystem(system.id)}
+                              disabled={loading}
+                            >
+                              <div className="d-flex justify-content-between align-items-center">
+                                <div>
+                                  <h6 className="mb-1">{system.name}</h6>
+                                  <small className="text-muted">{system.parameters.length} parámetros</small>
+                                </div>
+                                <span className={`badge ${getStatusColor(system.status)}`}>
+                                  {system.status}
+                                </span>
                               </div>
-                              <span className={`badge ${getStatusColor(system.status)}`}>
-                                {system.status}
-                              </span>
-                            </div>
-                          </button>
-                        ))}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
 
@@ -232,6 +234,7 @@ const ChartsDashboard: React.FC<ChartsDashboardProps> = ({
                           </div>
 
                           {/* View Mode Toggle Content */}
+                          <div style={{ maxHeight: "520px", overflowY: "auto", overflowX: "hidden", paddingRight: "6px" }}>
                           {viewMode === 'charts' ? (
                             /* Charts View */
                             <div className="row g-3">
@@ -544,6 +547,7 @@ const ChartsDashboard: React.FC<ChartsDashboardProps> = ({
                               </div>
                             </div>
                           )}
+                          </div>
                         </div>
                       ) : (
                         <div className="text-center py-5">
